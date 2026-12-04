@@ -397,6 +397,7 @@ The backward-compatible Goose configuration is:
   "repository_root": "/PATH/TO/clones",
   "max_runs_per_hour": 5, "max_turns": 30, "turn_timeout_s": 1800,
   "max_owned_recoveries": 1,
+  "enable_role_skills": true,
   "git_credentials_config": "/PATH/TO/config/git-credentials.json"
 }
 ```
@@ -408,6 +409,11 @@ seat files with `--upgrade` during migration; an old `board.sh` can advertise a
 different tier and correctly fail readiness checks. Configure the executor's approved
 command to invoke the event runner with that config; retain the executor's existing
 provisioning, template digest and authorization checks.
+
+`enable_role_skills` is a boolean that defaults to `true`. For Goose, install
+the portable skills in the seat project or user scope. Each turn requests the
+skill for its current role. Set this option to `false` to omit the request.
+Codex continues to use its configured profile and instructions.
 
 New board cursors come from Central's authoritative snapshot watermark, never a
 hardcoded value or cursor-zero scan. The runner freezes each wait's board selection

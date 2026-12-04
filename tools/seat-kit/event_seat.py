@@ -46,6 +46,8 @@ def validate_config(config):
     client = config.get('client', 'goose')
     if client not in ('goose', 'codex'):
         raise ValueError('unsupported event seat client')
+    if type(config.get('enable_role_skills', True)) is not bool:
+        raise ValueError('invalid role skills setting')
     if client == 'goose' and not {'goose', 'mcp'} <= config.keys():
         raise ValueError('Goose event seat configuration is incomplete')
     if client == 'codex' and 'codex' not in config:
@@ -1242,7 +1244,13 @@ class EventSeatRunner:
                 if c.get('client', 'goose') == 'goose'
                 else 'the seat profile configured Pursers MCP tools'
             )
-            instructions = 'Read AGENTS.md; read .goosehints only if its contents differ.' if c.get('client', 'goose') == 'goose' else 'Read AGENTS.md and START.md.'
+            if c.get('client', 'goose') == 'goose':
+                instructions = 'Read AGENTS.md; read .goosehints only if its contents differ.'
+                if c.get('enable_role_skills', True):
+                    skill = 'pursers-work' if role == 'worker' else 'pursers-review'
+                    instructions += f' Use the installed {skill} skill for this turn.'
+            else:
+                instructions = 'Read AGENTS.md and START.md.'
             review_scope = (' For independent review, investigate source/config and the ticket first; compare the '
                     'same commands and environment on the exact base and candidate. Report scoped ticket '
                     'acceptance separately from final whole-project QA: identify the target finding, unchanged '
