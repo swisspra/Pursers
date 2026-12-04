@@ -1,6 +1,6 @@
 # Pursers agent and operator experience
 
-Status: approved direction under delegated operator authority; implementation pending fleet tickets.
+Historical design approved on 2026-10-02. The accompanying plans record the work proposed at the time. See the current [guides](../../guides/running-a-fleet.md) for supported behavior.
 Baseline inspected: Pursers `1b0c2216fa4cf90b3f5347a372653c079d80d356`; website `71eb3a8426f93d08b5c3689d15f3c45c7524693b`.
 
 ## Outcome

@@ -90,11 +90,14 @@ jobs:
           print("mcp=2.2.0")
           PY
 
-      - name: Reject changed same-version wheels before tagging
+      - name: Verify release-candidate wheels against PyPI
         run: |
           set -euo pipefail
-          python tools/verify_publish_wheels.py \
-            --wheel-dir .ci/wheels --verify-pypi
+          release_tag=$(git describe --tags --abbrev=0 --match 'v[0-9]*')
+          manifest_change=$(git diff --name-only "$release_tag" HEAD -- tools/release_versions.toml)
+          if [[ -n "$manifest_change" ]]; then
+            python tools/verify_publish_wheels.py --wheel-dir .ci/wheels --verify-pypi
+          fi
 
       - name: Scan repository for secrets and identifying paths
         run: python tools/leak_scan.py

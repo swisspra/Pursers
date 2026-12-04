@@ -100,7 +100,8 @@ Run `goose skills list` from the seat's working directory to check that it can
 discover the installed role skill. Managed Goose sessions request
 `pursers-work` for workers and `pursers-review` for reviewers. Set
 `"enable_role_skills": false` in the event seat configuration to omit that
-request. Goose 1.61.1 provides session skill discovery natively.
+request. Goose 1.61.1 provides native skill discovery. The prompt also points
+to the installed role file for clients without native discovery.
 
 These paths were checked against the official
 [Codex product skill documentation](https://learn.chatgpt.com/docs/build-skills)

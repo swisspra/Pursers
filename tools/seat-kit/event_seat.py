@@ -1248,7 +1248,11 @@ class EventSeatRunner:
                 instructions = 'Read AGENTS.md; read .goosehints only if its contents differ.'
                 if c.get('enable_role_skills', True):
                     skill = 'pursers-work' if role == 'worker' else 'pursers-review'
-                    instructions += f' Use the installed {skill} skill for this turn.'
+                    instructions += (
+                        f' Use the installed {skill} skill for this turn. If your Goose version '
+                        f'does not list it, read .agents/skills/{skill}/SKILL.md in the project '
+                        'or user home if installed.'
+                    )
             else:
                 instructions = 'Read AGENTS.md and START.md.'
             review_scope = (' For independent review, investigate source/config and the ticket first; compare the '

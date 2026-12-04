@@ -74,6 +74,7 @@ def test_goose_requests_the_installed_skill_for_its_role(
     assert f'--tools {role}' in argv[argv.index('--with-extension')+1]
     prompt=argv[argv.index('--text')+1]
     assert f'Use the installed {expected_skill} skill' in prompt
+    assert f'.agents/skills/{expected_skill}/SKILL.md' in prompt
     other='pursers-review' if role=='worker' else 'pursers-work'
     assert f'Use the installed {other} skill' not in prompt
 
