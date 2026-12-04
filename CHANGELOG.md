@@ -19,6 +19,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
+- Managed Goose turns request the installed worker or reviewer skill for their role. Set `enable_role_skills` to `false` to omit this instruction.
+
 - Temp-root cleanup ignores its own quarantine verification descriptor while preserving roots held open by another handle or process.
 
 - Preserve validated workflow and recovery metadata when reading or extending an existing project registry, so dispatch-policy maintenance and new Sonar project onboarding remain compatible with existing workflows.

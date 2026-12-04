@@ -161,6 +161,39 @@ def test_publish_workflow_checks_pypi_before_both_uploads() -> None:
     assert bridge.index("--verify-pypi") < bridge.index("Publish to PyPI")
 
 
+def test_ci_checks_pypi_when_the_release_manifest_differs_from_the_tag(tmp_path: Path) -> None:
+    workflow = (Path(__file__).resolve().parents[2] / ".github/workflows/ci.yml").read_text()
+    step = workflow.split("      - name: Verify release-candidate wheels against PyPI\n", 1)[1]
+    script = textwrap.dedent(step.split("run: |\n", 1)[1].split("      - name:", 1)[0])
+    assert "fetch-depth: 0" in workflow
+
+    def git(*args: str) -> None:
+        subprocess.run(["git", *args], cwd=tmp_path, check=True, capture_output=True)
+
+    git("init", "-q")
+    git("config", "user.name", "CI Test")
+    git("config", "user.email", "ci@example.invalid")
+    tools = tmp_path / "tools"
+    tools.mkdir()
+    manifest = tools / "release_versions.toml"
+    manifest.write_text('product = "1.0.0"\n')
+    # Use a failing verifier to prove that a release candidate propagates its result.
+    (tools / "verify_publish_wheels.py").write_text(
+        "import sys\n"
+        "assert sys.argv[1:] == ['--wheel-dir', '.ci/wheels', '--verify-pypi']\n"
+        "sys.exit(23)\n"
+    )
+    git("add", ".")
+    git("commit", "-qm", "Release")
+    git("tag", "v1.0.0")
+    git("commit", "--allow-empty", "-qm", "Development")
+    assert subprocess.run(["bash", "-c", script], cwd=tmp_path).returncode == 0
+    manifest.write_text('product = "1.0.1"\n')
+    git("commit", "-qam", "Prepare release")
+    git("commit", "--allow-empty", "-qm", "Continue on the same candidate")
+    assert subprocess.run(["bash", "-c", script], cwd=tmp_path).returncode == 23
+
+
 def test_publish_workflow_serializes_new_version_check_and_upload() -> None:
     workflow = (
         Path(__file__).resolve().parents[2] / ".github/workflows/publish-pypi.yml"

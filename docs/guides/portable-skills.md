@@ -84,8 +84,7 @@ python3 integrations/skills/manage.py check \
   --host codex --scope project --project-root /PATH/TO/PROJECT
 ```
 
-goose uses the shared project `.agents/skills/` path when its built-in Skills
-extension is enabled:
+Goose discovers project skills in `.agents/skills/`. Run these commands in the seat project:
 
 ```sh
 python3 integrations/skills/manage.py plan \
@@ -94,7 +93,15 @@ python3 integrations/skills/manage.py install \
   --host goose --scope project --project-root /PATH/TO/PROJECT --apply
 python3 integrations/skills/manage.py check \
   --host goose --scope project --project-root /PATH/TO/PROJECT
+goose skills list
 ```
+
+Run `goose skills list` from the seat's working directory to check that it can
+discover the installed role skill. Managed Goose sessions request
+`pursers-work` for workers and `pursers-review` for reviewers. Set
+`"enable_role_skills": false` in the event seat configuration to omit that
+request. Goose 1.61.1 provides native skill discovery. The prompt also points
+to the installed role file for clients without native discovery.
 
 These paths were checked against the official
 [Codex product skill documentation](https://learn.chatgpt.com/docs/build-skills)
