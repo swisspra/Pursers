@@ -731,3 +731,50 @@ def test_quarantine_path_replacement_cannot_redirect_recursive_removal(
     assert "quarantine pathname changed" in output
     assert f"DELETED {candidate}" not in output
     assert "reclaimed_bytes=0 candidates=0" in output
+
+
+def test_delete_with_real_lsof_ignores_only_janitor_quarantine_handle(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    candidate = tmp_path / "abandoned-cache"
+    candidate.mkdir()
+    (candidate / "payload").write_bytes(b"obsolete cache" * 1024)
+    make_old(candidate)
+    # Real lsof sees the directory descriptor held by the removal guard.
+    # Limit only ps environment rows to this test process to avoid unrelated
+    # concurrent test holders; lsof still sees every real process.
+    tmp_janitor.run([candidate], older_than_seconds=3600, delete=True,
+                    runner=only_process(os.getpid()))
+    assert not candidate.exists()
+    assert "candidates=1" in capsys.readouterr().out
+
+
+def test_real_lsof_still_blocks_another_process_opening_quarantined_root(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    candidate = tmp_path / "cache-opened-during-delete"
+    candidate.mkdir()
+    (candidate / "payload").write_text("keep")
+    make_old(candidate)
+    holder = None
+    real_runner = only_process(os.getpid())
+
+    def runner(command, **kwargs):
+        nonlocal holder
+        if Path(command[0]).name == "lsof" and ".pursers-tmp-janitor-" in command[-1] and holder is None:
+            holder = subprocess.Popen(
+                [sys.executable, "-c",
+                 "import os,sys,time; fd=os.open(sys.argv[1],os.O_RDONLY); print('ready',flush=True); time.sleep(30)",
+                 command[-1]], stdout=subprocess.PIPE, text=True,
+            )
+            assert holder.stdout.readline().strip() == "ready"
+        return real_runner(command, **kwargs)
+
+    try:
+        tmp_janitor.run([candidate], older_than_seconds=3600, delete=True, runner=runner)
+        assert (candidate / "payload").read_text() == "keep"
+        assert "post-quarantine safety check in use" in capsys.readouterr().out
+    finally:
+        if holder is not None:
+            holder.terminate()
+            holder.wait(timeout=10)

@@ -212,6 +212,7 @@ def _lsof_use_state(
     *,
     active_reason: str,
     runner: RunCommand,
+    ignore_descriptor: tuple[int, int] | None = None,
 ) -> tuple[bool | None, str]:
     """Interpret one lsof probe without discarding partial positive results."""
     result = runner(
@@ -221,12 +222,26 @@ def _lsof_use_state(
         text=True,
     )
     lines = result.stdout.splitlines()
-    if any(re.fullmatch(r"p\d+", line) for line in lines):
+    pids = [int(line[1:]) for line in lines if re.fullmatch(r"p\d+", line)]
+    if pids and (
+        ignore_descriptor is None
+        or any(pid != ignore_descriptor[0] for pid in pids)
+    ):
         # macOS lsof can emit a complete matching record but still exit 1 for a
         # +D traversal. Positive evidence wins regardless of that exit status.
         return True, active_reason
     if result.returncode not in (0, 1) or result.stderr.strip():
         return None, "lsof could not complete an in-use probe"
+    if pids and ignore_descriptor is not None:
+        # Only the exact descriptor deliberately opened by the quarantine guard
+        # is exempt. Other descriptors (including our own cwd or file handles)
+        # remain positive use evidence.
+        descriptors = [line[1:] for line in lines if line.startswith("f")]
+        if not descriptors:
+            return None, "lsof did not identify the open descriptor"
+        if any(fd != str(ignore_descriptor[1]) for fd in descriptors):
+            return True, active_reason
+        return False, "only the janitor verification descriptor is open"
     if result.stdout.strip():
         return None, "lsof returned an unrecognized partial result"
     return False, "no matching lsof records"
@@ -236,6 +251,7 @@ def process_use_state(
     path: Path,
     *,
     runner: RunCommand = subprocess.run,
+    ignore_descriptor: tuple[int, int] | None = None,
 ) -> tuple[bool | None, str]:
     """Return True for active, False for inspected-and-idle, None for unknown."""
     if not _ps_environment_path_is_unambiguous(path):
@@ -255,14 +271,16 @@ def process_use_state(
             "a live process has the root itself open or as its working directory"
         ),
         runner=runner,
+        ignore_descriptor=ignore_descriptor,
     )
     if root_active is None or root_active:
         return root_active, root_reason
 
     tree_active, tree_reason = _lsof_use_state(
-        [LSOF_EXECUTABLE, "-nP", "-F", "p", "+D", os.fspath(path)],
+        [LSOF_EXECUTABLE, "-nP", "-F", "pfn", "+D", os.fspath(path)],
         active_reason="an open file handle or working directory is inside the root",
         runner=runner,
+        ignore_descriptor=ignore_descriptor,
     )
     if tree_active is None or tree_active:
         return tree_active, tree_reason
@@ -585,7 +603,15 @@ def _quarantine_and_remove(
                 return False, f"candidate changed during quarantine; {restoration}"
 
             try:
-                active, reason = process_use_state(quarantine, runner=runner)
+                # This process deliberately holds directory_fd to pin the
+                # inspected inode. Ignore only this exact (PID, FD) record;
+                # all other handles, cwd/temp environment, and uncertain probe
+                # results still prevent removal.
+                active, reason = process_use_state(
+                    quarantine,
+                    runner=runner,
+                    ignore_descriptor=(os.getpid(), directory_fd),
+                )
             except OSError as exc:
                 active, reason = None, f"cannot run in-use probes: {exc}"
             if not _entry_matches_fd(parent_fd, quarantine_name, directory_fd):

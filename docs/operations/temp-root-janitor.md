@@ -58,3 +58,9 @@ verifies it again, and only then removes it. A substituted symlink or directory
 is restored when the original name is still free, or retained under the reported
 quarantine path if another entry now owns the name. Reclaimed-byte totals include
 only trees that completed this final removal.
+
+The post-quarantine probe excludes only the exact process/descriptor pair opened
+by the janitor to pin the inspected directory. Other handles from that same
+process, every other process, working directories, temp environments, and probe
+errors still prevent deletion. This avoids the janitor mistaking its own safety
+handle for an active workload.
