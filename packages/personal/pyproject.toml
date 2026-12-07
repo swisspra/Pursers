@@ -15,7 +15,7 @@ dependencies = [
   "pursers-client==0.1.9",
   "mcp[cli]==2.2.0",
   "PyJWT[crypto]>=2.10,<3",
-  "cryptography>=44,<51",
+  "cryptography>=44,<52",
 ]
 classifiers = [
   "Development Status :: 5 - Production/Stable",
