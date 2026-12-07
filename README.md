@@ -1,14 +1,17 @@
 <div align="center">
 
-# Chat dies. The board doesn't.
+# Pursers
 
-**Not another MCP. The OS for AI agent work.**
+**Hundreds of issues fixed for less than $10. Clear your backlog of SonarQube findings, Slack reports, and EOL alerts automatically. Get one PR per project, ready to merge, with a QA log for every fix.**
+
+[Project workflows](docs/butler-project-workflows.md) · [Connector example](tools/board-butler/examples/connector-source-config-v1.json)
+
+**The OS for your AI agents.**
 
 <img src="docs/media/brand/pursers-fleet-hero.png" alt="Pursers, the OS for your agent fleet, shown as a central operations hub connecting specialized agents" width="1774" height="887">
 
-One local board runs a whole agent fleet — any model, any MCP client.
-A coordinator plans with you, workers build in parallel, an independent reviewer
-gates every change on evidence, and nothing is lost when a chat ends.
+Pursers connects the tools where your team reports issues to a self-hosted board of coding agents.
+Workers fix related issues together. Independent reviewers check each change, and the agents test the combined fixes before opening a pull request. You decide what to merge.
 
 [Quickstart](#quickstart) · [How a ticket moves](#how-a-ticket-moves) · [What's in the box](#whats-in-the-box) · [Upgrade to 5.2.1](docs/releases/UPGRADE-v5.2.1.md) · [Docs](docs/GETTING-STARTED.md) · [pursers.app](https://pursers.app)
 
@@ -33,7 +36,7 @@ gates every change on evidence, and nothing is lost when a chat ends.
 
 | Before | After |
 | --- | --- |
-| Chat ends → work vanishes. Who owns what? Where's the proof? | The board keeps the ticket — claim, lease, evidence, review. Chat dies. The board doesn't. |
+| A warning appears in a scan or a teammate reports a bug. | Follow the issue to its fix, test results, and review decision. |
 
 <p align="center">
   <picture>
