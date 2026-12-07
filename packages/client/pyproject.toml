@@ -13,7 +13,7 @@ license-files = ["LICENSE"]
 dependencies = [
   "mcp==2.2.0",
   "PyJWT[crypto]>=2.10,<3",
-  "cryptography>=44,<51",
+  "cryptography>=44,<52",
 ]
 
 [project.scripts]
